@@ -1,0 +1,49 @@
+# Copyright (c) 2026 The zmk-nice-view-portal Contributors
+# SPDX-License-Identifier: MIT
+
+if SHIELD_NICE_VIEW_PORTAL
+
+config LV_Z_VDB_SIZE
+    default 100
+
+config LV_DPI_DEF
+    default 161
+
+config LV_Z_BITS_PER_PIXEL
+    default 1
+
+choice LV_COLOR_DEPTH
+    default LV_COLOR_DEPTH_1
+endchoice
+
+choice ZMK_DISPLAY_WORK_QUEUE
+    default ZMK_DISPLAY_WORK_QUEUE_DEDICATED
+endchoice
+
+choice ZMK_DISPLAY_STATUS_SCREEN
+    default ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+endchoice
+
+config LV_Z_MEM_POOL_SIZE
+    default 8192 if ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+
+config ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+    imply NICE_VIEW_PORTAL_WIDGET_STATUS
+
+# Deliberately selects only canvas + fonts. The image pipeline is spelled
+# LV_USE_IMG on LVGL 8 and LV_USE_IMAGE on LVGL 9; art is blitted as packed
+# bytes instead so neither symbol is ever referenced.
+config NICE_VIEW_PORTAL_WIDGET_STATUS
+    bool "nice!view portal status screen"
+    select LV_USE_CANVAS
+    select LV_FONT_MONTSERRAT_16
+
+config NICE_VIEW_PORTAL_ROTATE_CCW
+    bool "Rotate counter-clockwise into panel coordinates"
+    depends on NICE_VIEW_PORTAL_WIDGET_STATUS
+    help
+      The nice!view is a 160x68 panel mounted portrait. Which way it is
+      mounted is a physical fact, not something the firmware can read, so
+      flip this if the screen comes out upside down.
+
+endif # SHIELD_NICE_VIEW_PORTAL

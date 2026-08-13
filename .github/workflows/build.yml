@@ -1,0 +1,59 @@
+name: build
+
+on: [push, pull_request, workflow_dispatch]
+
+# One commit, both LVGL generations. If a leg here goes red the fix belongs in
+# src/lv_compat.h, nowhere else.
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: zmk-main
+            zmk_revision: main
+            board: nice_nano@2.0.0//zmk
+            container: zmkfirmware/zmk-build-arm:stable
+          - name: zmk-v0.3
+            zmk_revision: v0.3
+            board: nice_nano_v2
+            container: zmkfirmware/zmk-build-arm:3.5-branch
+
+    steps:
+      - name: Checkout module
+        uses: actions/checkout@v4
+        with:
+          path: zmk-nice-view-portal
+
+      - name: Initialise west workspace
+        run: |
+          west init -m https://github.com/zmkfirmware/zmk --mr ${{ matrix.zmk_revision }} workspace
+          cd workspace
+          west update
+          west zephyr-export
+
+      - name: Build
+        working-directory: workspace
+        run: |
+          west build -s zmk/app -b "${{ matrix.board }}" -d build -- \
+            -DSHIELD="corne_right nice_view_adapter nice_view_portal" \
+            -DZMK_EXTRA_MODULES="${{ github.workspace }}/zmk-nice-view-portal"
+
+      - name: Memory reports
+        working-directory: workspace
+        run: |
+          echo "::group::rom_report"
+          west build -d build -t rom_report
+          echo "::endgroup::"
+          echo "::group::ram_report"
+          west build -d build -t ram_report
+          echo "::endgroup::"
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: workspace/build/zephyr/zmk.uf2

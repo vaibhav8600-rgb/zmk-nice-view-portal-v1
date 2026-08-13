@@ -1,0 +1,6 @@
+if(CONFIG_NICE_VIEW_PORTAL_WIDGET_STATUS)
+  zephyr_include_directories(include)
+  zephyr_library()
+  zephyr_library_sources(src/custom_status_screen.c)
+  zephyr_library_sources(src/screen.c)
+endif()

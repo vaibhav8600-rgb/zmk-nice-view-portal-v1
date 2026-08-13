@@ -1,0 +1,6 @@
+# Copyright (c) 2026 The zmk-nice-view-portal Contributors
+# SPDX-License-Identifier: MIT
+#
+# Options live in boards/shields/nice_view_portal/Kconfig.defconfig so they only
+# exist when the shield is actually selected -- same arrangement ZMK's own
+# nice_view shield uses.
