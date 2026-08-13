@@ -1,0 +1,28 @@
+/*
+ * Copyright (c) 2022 The ZMK Contributors
+ * Copyright (c) 2026 The zmk-nice-view-portal Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * Verbatim from ZMK app/boards/shields/nice_view/nice_view.overlay -- byte
+ * identical between v0.3 and main -- with the node label renamed so this
+ * shield can sit alongside nice_view without a phandle collision. The
+ * nice_view_spi label comes from the nice_view_adapter shield.
+ */
+
+&nice_view_spi {
+    status = "okay";
+    nice_view_portal: ls0xx@0 {
+        compatible = "sharp,ls0xx";
+        spi-max-frequency = <1000000>;
+        reg = <0>;
+        width = <160>;
+        height = <68>;
+    };
+};
+
+/ {
+    chosen {
+        zephyr,display = &nice_view_portal;
+    };
+};

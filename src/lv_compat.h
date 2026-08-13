@@ -18,12 +18,21 @@
 #endif
 
 /*
- * One byte per pixel on both generations.
+ * One byte per pixel on both generations. The LVGL 9 leg uses L8, not I1.
  *
- * LVGL 9's I1 canvas would be 8x smaller, but ZMK main's own widgets/util.h
- * pins the canvas to LV_COLOR_FORMAT_L8 with the comment "smallest type
- * supported by sw_rotate" -- I1 is not rotatable. Since this module rotates
- * every frame, L8 it is, and the two generations end up costing the same.
+ * ZMK main's own widgets/util.h pins the canvas to LV_COLOR_FORMAT_L8 with the
+ * comment "smallest type supported by sw_rotate", so upstream is already
+ * paying 1 B/px on LVGL 9. We rotate with our own byte loop rather than
+ * lv_draw_sw_rotate, so that particular constraint is not binding on us -- but
+ * LVGL's I1 canvas rendering defects are the reason upstream chose L8 in the
+ * first place, and unverified is unverified.
+ *
+ * TODO(I1): if I1 renders correctly on the LVGL 9 leg, each canvas drops from
+ * 10,880 B to ~1,360 B -- 19 KB back. Requires: NVP_CANVAS_CF ->
+ * LV_COLOR_FORMAT_I1, a 2-colour palette via lv_canvas_set_palette(), packed
+ * bit addressing in the rotate loop and the blitter, and text still landing
+ * correctly through lv_draw_label. Prove it on hardware, not in CI -- a build
+ * that links says nothing about whether the panel shows anything.
  */
 #if LVGL_VERSION_MAJOR >= 9
 

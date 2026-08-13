@@ -4,11 +4,18 @@ on: [push, pull_request, workflow_dispatch]
 
 # One commit, both LVGL generations. If a leg here goes red the fix belongs in
 # src/lv_compat.h, nowhere else.
+#
+# Container image and west invocation are copied from ZMK's own
+# .github/workflows/build-user-config.yml, which uses zmk-build-arm:stable at
+# both v0.3 and main. Board names differ because v0.3 is hardware model v1
+# (app/boards/arm/nice_nano/nice_nano_v2.dts) and main is v2
+# (app/boards/nicekeyboards/nice_nano/nice_nano_2_0_0_defconfig).
 jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    container: ${{ matrix.container }}
+    container:
+      image: zmkfirmware/zmk-build-arm:stable
     strategy:
       fail-fast: false
       matrix:
@@ -16,11 +23,9 @@ jobs:
           - name: zmk-main
             zmk_revision: main
             board: nice_nano@2.0.0//zmk
-            container: zmkfirmware/zmk-build-arm:stable
           - name: zmk-v0.3
             zmk_revision: v0.3
             board: nice_nano_v2
-            container: zmkfirmware/zmk-build-arm:3.5-branch
 
     steps:
       - name: Checkout module
@@ -28,11 +33,23 @@ jobs:
         with:
           path: zmk-nice-view-portal
 
-      - name: Initialise west workspace
+      - name: Stage scratch config outside the module repo
         run: |
-          west init -m https://github.com/zmkfirmware/zmk --mr ${{ matrix.zmk_revision }} workspace
-          cd workspace
-          west update
+          git config --global --add safe.directory '*'
+          mkdir -p workspace/config
+          sed "s|@ZMK_REVISION@|${{ matrix.zmk_revision }}|" \
+            zmk-nice-view-portal/ci/config/west.yml > workspace/config/west.yml
+          cat workspace/config/west.yml
+          cd workspace/config
+          git init -q
+          git add -A
+          git -c user.email=ci@local -c user.name=ci commit -qm "ci scratch config"
+
+      - name: West init / update
+        working-directory: workspace
+        run: |
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
           west zephyr-export
 
       - name: Build
@@ -41,6 +58,13 @@ jobs:
           west build -s zmk/app -b "${{ matrix.board }}" -d build -- \
             -DSHIELD="corne_right nice_view_adapter nice_view_portal" \
             -DZMK_EXTRA_MODULES="${{ github.workspace }}/zmk-nice-view-portal"
+
+      - name: Effective LVGL config
+        if: ${{ !cancelled() }}
+        working-directory: workspace
+        run: |
+          grep -E "^CONFIG_(LV_Z_VDB_SIZE|LV_Z_DOUBLE_VDB|LV_Z_MEM_POOL_SIZE|LV_Z_BITS_PER_PIXEL|LV_COLOR_DEPTH|LV_USE_CANVAS|LV_USE_IMG|LV_USE_IMAGE|NICE_VIEW)" \
+            build/zephyr/.config | sort
 
       - name: Memory reports
         working-directory: workspace
