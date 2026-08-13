@@ -1,0 +1,14 @@
+# Scratch config repo for CI only. The workflow substitutes @ZMK_REVISION@ and
+# copies this outside the module checkout, so the west workspace never lands
+# inside this repo.
+manifest:
+  remotes:
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+  projects:
+    - name: zmk
+      remote: zmkfirmware
+      revision: "@ZMK_REVISION@"
+      import: app/west.yml
+  self:
+    path: config
