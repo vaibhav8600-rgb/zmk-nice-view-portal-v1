@@ -31,14 +31,14 @@ jobs:
       - name: Checkout module
         uses: actions/checkout@v4
         with:
-          path: zmk-nice-view-portal
+          path: module
 
       - name: Stage scratch config outside the module repo
         run: |
           git config --global --add safe.directory '*'
           mkdir -p workspace/config
           sed "s|@ZMK_REVISION@|${{ matrix.zmk_revision }}|" \
-            zmk-nice-view-portal/ci/config/west.yml > workspace/config/west.yml
+            module/ci/config/west.yml > workspace/config/west.yml
           cat workspace/config/west.yml
           cd workspace/config
           git init -q
@@ -57,7 +57,7 @@ jobs:
         run: |
           west build -s zmk/app -b "${{ matrix.board }}" -d build -- \
             -DSHIELD="corne_right nice_view_adapter nice_view_portal" \
-            -DZMK_EXTRA_MODULES="${{ github.workspace }}/zmk-nice-view-portal"
+            -DZMK_EXTRA_MODULES="${{ github.workspace }}/module"
 
       - name: Effective LVGL config
         if: ${{ !cancelled() }}
